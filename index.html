@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BYU vs Indiana · Live 3D Play-by-Play</title>
+<style>
+  :root { --byu:#002E5D; --iu:#990000; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#070b14; color:#fff; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; touch-action:none; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #top { position:fixed; top:0; left:0; right:0; padding: calc(var(--safe-t) + 6px) 8px 6px; background: linear-gradient(180deg, rgba(5,8,16,.92), rgba(5,8,16,.72) 80%, rgba(5,8,16,0)); pointer-events:none; z-index:5; }
+  .score { display:flex; align-items:stretch; justify-content:center; gap:6px; pointer-events:auto; }
+  .team { display:flex; align-items:center; gap:8px; padding:5px 10px; border-radius:10px; min-width:118px; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  .team.iu { background: linear-gradient(135deg, #990000, #6d0000); }
+  .team.byu { background: linear-gradient(135deg, #002E5D, #0047ba); flex-direction:row-reverse; }
+  .team .ab { font-weight:800; font-size:15px; letter-spacing:.5px; }
+  .team .rk { font-size:10px; opacity:.8; display:block; font-weight:600; }
+  .team .sc { font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .team.poss { outline:2px solid #ffd84a; }
+  .mid { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px 10px; border-radius:10px; background:rgba(20,26,40,.9); min-width:92px; }
+  .mid .clk { font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .mid .qtr { font-size:11px; opacity:.85; }
+  .live { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:800; color:#ff5a5a; }
+  .live i { width:7px; height:7px; border-radius:50%; background:#ff3b3b; display:inline-block; animation:blink 1.2s infinite; }
+  .live.final { color:#bbb; } .live.final i { background:#888; animation:none; }
+  @keyframes blink { 50% { opacity:.25; } }
+  #sit { text-align:center; font-size:12px; margin-top:5px; font-weight:600; text-shadow:0 1px 3px #000; }
+  #sit b { color:#ffd84a; }
+  #play { position:fixed; left:8px; right:8px; top: calc(var(--safe-t) + 78px); z-index:5; pointer-events:none; display:flex; justify-content:center; }
+  #play .card { max-width:640px; background:rgba(8,12,22,.78); border:1px solid rgba(255,255,255,.12); border-left:4px solid #4aa3ff; border-radius:10px; padding:6px 10px; font-size:12.5px; line-height:1.3; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #play .meta { font-size:11px; opacity:.8; margin-bottom:2px; display:flex; gap:8px; flex-wrap:wrap; }
+  #play .meta .yds { color:#ffd84a; font-weight:700; }
+  #callout { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%) scale(.6); z-index:6; pointer-events:none; opacity:0; transition: opacity .25s, transform .25s; font-weight:900; font-size:clamp(30px, 9vw, 64px); letter-spacing:2px; text-align:center; padding:8px 22px; border-radius:14px; background:rgba(0,0,0,.55); text-shadow:0 3px 12px rgba(0,0,0,.8); white-space:nowrap; }
+  #callout.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #callout small { display:block; font-size:.38em; letter-spacing:1px; font-weight:700; opacity:.9; }
+  #bottom { position:fixed; left:0; right:0; bottom:0; z-index:7; padding: 6px 8px calc(var(--safe-b) + 8px); background: linear-gradient(0deg, rgba(5,8,16,.95), rgba(5,8,16,.75) 80%, rgba(5,8,16,0)); }
+  .row { display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  button { appearance:none; border:1px solid rgba(255,255,255,.18); background:rgba(30,38,58,.92); color:#fff; font-weight:700; font-size:13px; padding:9px 12px; border-radius:10px; min-height:40px; cursor:pointer; }
+  button:active { transform:scale(.96); background:rgba(60,72,100,.95); }
+  button.on { background:#1f7a3a; border-color:#39c46a; }
+  button.accent { background:#0b4ea2; }
+  #status { text-align:center; font-size:10.5px; opacity:.8; margin-top:4px; }
+  #drawer { position:fixed; left:0; right:0; bottom:0; height:62%; z-index:9; background:rgba(9,13,24,.97); border-top:1px solid rgba(255,255,255,.15); border-radius:16px 16px 0 0; transform:translateY(105%); transition: transform .28s ease; display:flex; flex-direction:column; }
+  #drawer.open { transform:translateY(0); }
+  #drawer .hd { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; font-weight:800; border-bottom:1px solid rgba(255,255,255,.1); }
+  #drawer .hd button { min-height:32px; padding:5px 12px; }
+  #list { overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; flex:1; padding:4px 8px calc(var(--safe-b) + 12px); }
+  .drv { margin:8px 0 2px; padding:6px 8px; border-radius:8px; font-size:12px; font-weight:800; background:rgba(255,255,255,.07); display:flex; justify-content:space-between; }
+  .drv.byu { border-left:4px solid #2f7dff; } .drv.iu { border-left:4px solid #e03a3a; }
+  .pl { padding:7px 8px; border-bottom:1px solid rgba(255,255,255,.06); font-size:12.5px; line-height:1.3; cursor:pointer; }
+  .pl .m { font-size:10.5px; opacity:.7; }
+  .pl.cur { background:rgba(74,163,255,.22); border-radius:6px; }
+  .pl.score { color:#ffd84a; font-weight:700; }
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:20; background:#070b14; padding:24px; text-align:center; font-size:16px; }
+  #hint { position:fixed; right:8px; top: calc(var(--safe-t) + 80px); z-index:4; font-size:10px; opacity:.55; pointer-events:none; text-align:right; }
+  @media (orientation: landscape) and (max-height: 480px) {
+    #play { top: calc(var(--safe-t) + 58px); left: 22%; right: 22%; }
+    .team { min-width:100px; padding:3px 8px; } .team .sc { font-size:20px; }
+    #hint { display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <div class="score">
+    <div class="team iu" id="tIU"><div><span class="rk">#9</span><span class="ab">IND</span></div><div class="sc" id="sIU">–</div></div>
+    <div class="mid"><div class="clk" id="clk">–</div><div class="qtr" id="qtr">Loading…</div><div class="live" id="liveTag"><i></i><span id="liveTxt">LIVE</span></div></div>
+    <div class="team byu" id="tBYU"><div style="text-align:right"><span class="rk">#8</span><span class="ab">BYU</span></div><div class="sc" id="sBYU">–</div></div>
+  </div>
+  <div id="sit">&nbsp;</div>
+</div>
+<div id="play"><div class="card" id="playCard"><div class="meta" id="playMeta"></div><div id="playText">Loading play-by-play from ESPN…</div></div></div>
+<div id="hint">Drag to orbit · pinch to zoom</div>
+<div id="callout"></div>
+<div id="bottom">
+  <div class="row">
+    <button id="bPrev">◀ Prev</button>
+    <button id="bReplay">↺ Replay</button>
+    <button id="bNext">Next ▶</button>
+    <button id="bLive" class="on">● Live</button>
+    <button id="bCam">Cam: Broadcast</button>
+    <button id="bList">≡ Plays</button>
+  </div>
+  <div class="row" style="margin-top:5px">
+    <button id="bRefresh" style="min-height:30px;padding:4px 10px;font-size:12px">↻ Refresh</button>
+    <span id="status" style="margin:0">Connecting to ESPN…</span>
+  </div>
+</div>
+<div id="drawer">
+  <div class="hd"><span>Play-by-Play</span><button id="bClose">Close ✕</button></div>
+  <div id="list"></div>
+</div>
+<div id="err"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+var EVENT = '401874295';
+var API = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=' + EVENT;
+var BYU = '252', IU = '84';
+var TEAM = {};
+TEAM[BYU] = { abbr: 'BYU', name: 'BYU', color: 0x002E5D, helmet: 0x002E5D, jersey: 0x0047ba, pants: 0xffffff, dir: 1 };
+TEAM[IU]  = { abbr: 'IU',  name: 'Indiana', color: 0x990000, helmet: 0x990000, jersey: 0x990000, pants: 0xf2f2f2, dir: -1 };
+
+function $(id) { return document.getElementById(id); }
+if (!window.THREE) { $('err').style.display = 'flex'; $('err').textContent = 'Could not load the 3D library (Three.js). Check your connection and reload.'; return; }
+
+// ---------------------------------------------------------------- data
+var plays = [];        // flattened plays in order
+var drives = [];       // {team, desc, result, playIdxs:[]}
+var game = { state: 'in', detail: '', clock: '', period: 0, home: 0, away: 0, poss: null };
+var cur = -1;          // index of displayed play
+var liveMode = true;
+var lastUpdated = null;
+var lastFetchErr = '';
+
+function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+
+function parseData(d) {
+  var comp = d.header && d.header.competitions && d.header.competitions[0];
+  if (comp) {
+    var st = comp.status || {};
+    game.state = (st.type && st.type.state) || 'in';
+    game.detail = (st.type && (st.type.shortDetail || st.type.detail)) || '';
+    game.clock = st.displayClock || '';
+    game.period = st.period || 0;
+    (comp.competitors || []).forEach(function (t) {
+      if (t.homeAway === 'home') game.home = num(t.score, 0); else game.away = num(t.score, 0);
+    });
+  }
+  var out = [], drs = [], seen = {};
+  var dd = d.drives || {};
+  var list = (dd.previous || []).slice();
+  if (dd.current && dd.current.plays) list.push(dd.current);
+  list.forEach(function (dr) {
+    var info = { team: String(dr.team && dr.team.id), desc: dr.description || '', result: dr.result || '', start: (dr.start && dr.start.text) || '', end: (dr.end && dr.end.text) || '', playIdxs: [] };
+    (dr.plays || []).forEach(function (p) {
+      if (seen[p.id]) return;
+      seen[p.id] = 1;
+      var s = p.start || {}, e = p.end || {};
+      var o = {
+        id: p.id, seq: num(p.sequenceNumber, 0), text: p.text || '', type: (p.type && p.type.text) || '',
+        period: (p.period && p.period.number) || 0, clock: (p.clock && p.clock.displayValue) || '',
+        away: num(p.awayScore, 0), home: num(p.homeScore, 0), scoring: !!p.scoringPlay, turnover: !!p.isTurnover,
+        yards: num(p.statYardage, 0),
+        sTeam: String((s.team && s.team.id) || dr.team.id), eTeam: String((e.team && e.team.id) || (s.team && s.team.id) || dr.team.id),
+        sYL: num(s.yardLine, 50), eYL: num(e.yardLine, num(s.yardLine, 50)),
+        sYTE: num(s.yardsToEndzone, 50), eYTE: num(e.yardsToEndzone, 50),
+        down: num(s.down, 0), dist: num(s.distance, 0), dd: s.downDistanceText || s.shortDownDistanceText || '',
+        eDown: num(e.down, 0), eDD: e.downDistanceText || '', poss: s.possessionText || '', ePoss: e.possessionText || '',
+        driveTeam: String(dr.team && dr.team.id), drive: drs.length
+      };
+      o.sYL = Math.max(-10, Math.min(110, o.sYL)); o.eYL = Math.max(-10, Math.min(110, o.eYL));
+      o.kind = classify(o);
+      info.playIdxs.push(out.length);
+      out.push(o);
+    });
+    drs.push(info);
+  });
+  out.sort(function (a, b) { return a.seq - b.seq; });
+  // rebuild drive index lists after sort
+  drs.forEach(function (x) { x.playIdxs = []; });
+  out.forEach(function (p, i) { if (drs[p.drive]) drs[p.drive].playIdxs.push(i); });
+  return { plays: out, drives: drs };
+}
+
+function classify(p) {
+  var t = p.type.toLowerCase(), x = p.text.toLowerCase();
+  if (/timeout/.test(t) || /^timeout/.test(x)) return 'timeout';
+  if (/end (of )?(period|quarter|half|game)|end of/.test(t)) return 'period';
+  if (/kickoff/.test(t) || /kickoff/.test(x)) return 'kickoff';
+  if (/punt/.test(t) || /\bpunt\b/.test(x)) return 'punt';
+  if (/field goal/.test(t) || /field goal/.test(x)) return 'fg';
+  if (/extra point|pat/.test(t) || /extra point/.test(x)) return 'xp';
+  if (/interception/.test(t) || /intercepted/.test(x)) return 'int';
+  if (/fumble/.test(t) || /fumble/.test(x)) return 'fumble';
+  if (/sack/.test(t) || /sacked/.test(x)) return 'sack';
+  if (/pass|reception/.test(t) || /\bpass\b/.test(x)) return 'pass';
+  if (/rush|run/.test(t) || /\brush|\brun\b/.test(x)) return 'rush';
+  if (/penalty/.test(t)) return 'penalty';
+  if (/kneel/.test(x)) return 'kneel';
+  return 'other';
+}
+
+function sideOf(text) {
+  var x = text.toLowerCase().replace(/\(original play:[\s\S]*$/, '');
+  var m = x.match(/\b(left|right|middle)\b/);
+  if (!m) return 0;
+  return m[1] === 'left' ? -1 : m[1] === 'right' ? 1 : 0;
+}
+function depthOf(text) { var x = text.toLowerCase(); return /\bdeep\b/.test(x) ? 'deep' : /\bshort\b/.test(x) ? 'short' : 'mid'; }
+
+// ---------------------------------------------------------------- three setup
+var canvas = $('c');
+var renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('err').style.display = 'flex'; $('err').textContent = '3D graphics (WebGL) are not available in this browser.'; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = false;
+if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b16);
+scene.fog = new THREE.Fog(0x070b16, 220, 420);
+var camera = new THREE.PerspectiveCamera(45, 1, 0.5, 800);
+
+scene.add(new THREE.HemisphereLight(0xc9dcff, 0x1d3a1d, 0.75));
+var sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(30, 80, 40); scene.add(sun);
+var sun2 = new THREE.DirectionalLight(0xbcd4ff, 0.35); sun2.position.set(-40, 60, -50); scene.add(sun2);
+
+function resize() {
+  var w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+resize();
+
+// x = yardLine - 50  (yardLine 0 = BYU goal line at x=-50, yardLine 100 = IU goal line at x=+50)
+function X(yl) { return yl - 50; }
+
+// ---------------------------------------------------------------- field texture
+function makeFieldTexture() {
+  var W = 2048, H = Math.round(2048 * 53.333 / 120);
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var px = W / 120; // pixels per yard along length
+  // base
+  g.fillStyle = '#2f7d32'; g.fillRect(0, 0, W, H);
+  for (var i = 0; i < 24; i++) {
+    g.fillStyle = (i % 2 === 0) ? '#2c7a30' : '#348a37';
+    g.fillRect((i * 5) * px + 10 * px, 0, 5 * px + 1, H);
+  }
+  // end zones
+  g.fillStyle = '#002E5D'; g.fillRect(0, 0, 10 * px, H);
+  g.fillStyle = '#990000'; g.fillRect(110 * px, 0, 10 * px + 2, H);
+  // subtle end zone shading stripes
+  g.fillStyle = 'rgba(255,255,255,0.05)';
+  for (var s = 0; s < 10; s += 2) { g.fillRect(s * px, 0, px, H); g.fillRect((110 + s) * px, 0, px, H); }
+
+  var pz = H / 53.333;
+  // yard lines every 5 yards
+  g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = Math.max(2, px * 0.12);
+  for (var y = 0; y <= 100; y += 5) {
+    var x = (y + 10) * px;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+  }
+  // goal lines thicker
+  g.lineWidth = Math.max(3, px * 0.2);
+  [10, 110].forEach(function (y) { var x = y * px; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); });
+  // yard tick marks every yard
+  g.lineWidth = Math.max(1.5, px * 0.08);
+  var hashTop = 20, hashBot = 53.333 - 20; // college hash marks ~ 20 yds from sidelines? (actually 60 ft = 20 yd)
+  for (var y2 = 1; y2 < 100; y2++) {
+    if (y2 % 5 === 0) continue;
+    var xx = (y2 + 10) * px;
+    // sideline ticks
+    g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, 0.7 * pz); g.stroke();
+    g.beginPath(); g.moveTo(xx, H); g.lineTo(xx, H - 0.7 * pz); g.stroke();
+    // hash marks
+    g.beginPath(); g.moveTo(xx, hashTop * pz - 0.35 * pz); g.lineTo(xx, hashTop * pz + 0.35 * pz); g.stroke();
+    g.beginPath(); g.moveTo(xx, hashBot * pz - 0.35 * pz); g.lineTo(xx, hashBot * pz + 0.35 * pz); g.stroke();
+  }
+  // numbers
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.font = 'bold ' + Math.round(3.6 * pz) + 'px Arial, Helvetica, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (var y3 = 10; y3 <= 90; y3 += 10) {
+    var label = String(y3 <= 50 ? y3 : 100 - y3);
+    var cx = (y3 + 10) * px;
+    g.save(); g.translate(cx, 7.2 * pz); g.rotate(Math.PI); g.fillText(label, 0, 0); g.restore();
+    g.save(); g.translate(cx, H - 7.2 * pz); g.fillText(label, 0, 0); g.restore();
+  }
+  // end zone text
+  g.save(); g.translate(5 * px, H / 2); g.rotate(-Math.PI / 2);
+  g.fillStyle = '#ffffff'; g.font = 'bold ' + Math.round(6.2 * pz) + 'px Arial, Helvetica, sans-serif';
+  g.fillText('BYU', 0, 0); g.restore();
+  g.save(); g.translate(115 * px, H / 2); g.rotate(Math.PI / 2);
+  g.fillStyle = '#ffffff'; g.font = 'bold ' + Math.round(5.2 * pz) + 'px Arial, Helvetica, sans-serif';
+  g.fillText('INDIANA', 0, 0); g.restore();
+  // midfield mark: BYU "Y"
+  g.save(); g.translate(60 * px, H / 2);
+  g.beginPath(); g.arc(0, 0, 7.2 * pz, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+  g.beginPath(); g.arc(0, 0, 6.5 * pz, 0, Math.PI * 2); g.fillStyle = '#002E5D'; g.fill();
+  g.fillStyle = '#ffffff'; g.font = 'bold ' + Math.round(9 * pz) + 'px Georgia, "Times New Roman", serif';
+  g.fillText('Y', 0, 0.4 * pz);
+  g.restore();
+  // sideline borders
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, Math.max(2, 0.25 * pz)); g.fillRect(0, H - Math.max(2, 0.25 * pz), W, Math.max(2, 0.25 * pz));
+  var tex = new THREE.CanvasTexture(cv);
+  if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+var field = new THREE.Mesh(new THREE.PlaneGeometry(120, 53.333), new THREE.MeshLambertMaterial({ map: makeFieldTexture() }));
+field.rotation.x = -Math.PI / 2;
+scene.add(field);
+// surrounding ground
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 400), new THREE.MeshLambertMaterial({ color: 0x1b2a1e }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; scene.add(ground);
+// apron
+var apron = new THREE.Mesh(new THREE.PlaneGeometry(136, 66), new THREE.MeshLambertMaterial({ color: 0x243b2a }));
+apron.rotation.x = -Math.PI / 2; apron.position.y = -0.02; scene.add(apron);
+
+// goal posts
+function goalPost(x, facing) {
+  var grp = new THREE.Group();
+  var mat = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x4a3a00 });
+  var base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 10, 8), mat); base.position.set(facing * 2.5, 5, 0); grp.add(base);
+  var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.6, 8), mat); arm.rotation.z = Math.PI / 2; arm.position.set(facing * 1.25, 10, 0); grp.add(arm);
+  var cross = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 18.5, 8), mat); cross.rotation.x = Math.PI / 2; cross.position.set(0, 10, 0); grp.add(cross);
+  [-9.25, 9.25].forEach(function (z) { var up = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 12, 8), mat); up.position.set(0, 16, z); grp.add(up); });
+  grp.position.set(x, 0, 0);
+  scene.add(grp);
+}
+goalPost(-60, -1);
+goalPost(60, 1);
+
+// stadium stands
+function stands(w, d, x, z, ry, color) {
+  var grp = new THREE.Group();
+  var rows = 9;
+  for (var r = 0; r < rows; r++) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.6, 2.2), new THREE.MeshLambertMaterial({ color: r % 2 ? color : 0x3a4150 }));
+    m.position.set(0, 1 + r * 1.6, -r * 2.2);
+    grp.add(m);
+    // crowd dots
+    var crowd = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 1.2), new THREE.MeshLambertMaterial({ color: r % 3 === 0 ? 0xd9d9d9 : (color === 0x1d3d70 ? 0x2b5aa8 : 0x8a2222) }));
+    crowd.position.set(0, 2.05 + r * 1.6, -r * 2.2 + 0.2);
+    grp.add(crowd);
+  }
+  grp.position.set(x, 0, z); grp.rotation.y = ry;
+  scene.add(grp);
+}
+stands(150, 20, 0, 36, Math.PI, 0x1d3d70);
+stands(150, 20, 0, -36, 0, 0x1d3d70);
+stands(90, 20, -74, 0, Math.PI / 2, 0x1d3d70);
+stands(90, 20, 74, 0, -Math.PI / 2, 0x5a1a1a);
+
+// floodlight towers
+function tower(x, z) {
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 48, 6), new THREE.MeshLambertMaterial({ color: 0x555b66 }));
+  pole.position.set(x, 24, z); scene.add(pole);
+  var panel = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 1), new THREE.MeshBasicMaterial({ color: 0xfffbe0 }));
+  panel.position.set(x, 49, z); panel.lookAt(0, 0, 0); scene.add(panel);
+}
+tower(-80, -62); tower(80, -62); tower(-80, 62); tower(80, 62);
+
+// lines of scrimmage / first down
+function lineMesh(color) {
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 53.333), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.03; scene.add(m); return m;
+}
+var losLine = lineMesh(0x2f8cff);
+var fdLine = lineMesh(0xffe033);
+var losGlow = lineMesh(0x2f8cff); losGlow.material.opacity = 0.25; losGlow.scale.x = 5;
+var fdGlow = lineMesh(0xffe033); fdGlow.material.opacity = 0.22; fdGlow.scale.x = 5;
+
+// ---------------------------------------------------------------- players
+function makePlayer(teamId, role) {
+  var t = TEAM[teamId];
+  var grp = new THREE.Group();
+  var jersey = new THREE.MeshLambertMaterial({ color: t.jersey });
+  var pants = new THREE.MeshLambertMaterial({ color: t.pants });
+  var helmet = new THREE.MeshLambertMaterial({ color: t.helmet });
+  var skin = new THREE.MeshLambertMaterial({ color: 0xc99a72 });
+  var body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.05, 10), jersey); body.position.y = 1.25; grp.add(body);
+  var sh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), jersey); sh.scale.set(1.25, 0.55, 0.8); sh.position.y = 1.7; grp.add(sh);
+  var hips = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.45, 10), pants); hips.position.y = 0.62; grp.add(hips);
+  [-0.17, 0.17].forEach(function (z) { var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.55, 6), pants); leg.position.set(0, 0.28, z); grp.add(leg); });
+  [-0.58, 0.58].forEach(function (z) { var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.7, 6), skin); arm.position.set(0.02, 1.3, z); arm.rotation.x = z > 0 ? -0.25 : 0.25; grp.add(arm); });
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 10), helmet); head.position.y = 2.08; grp.add(head);
+  var stripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.68), new THREE.MeshLambertMaterial({ color: 0xffffff })); stripe.position.set(0, 2.1, 0); grp.add(stripe);
+  var mask = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.42), new THREE.MeshLambertMaterial({ color: 0xdddddd })); mask.position.set(0.3, 1.98, 0); grp.add(mask);
+  grp.userData.role = role;
+  scene.add(grp);
+  return grp;
+}
+
+var offense = [], defense = [];
+for (var i = 0; i < 11; i++) { offense.push(makePlayer(BYU, 'o')); defense.push(makePlayer(IU, 'd')); }
+function recolor(arr, teamId) {
+  var t = TEAM[teamId];
+  arr.forEach(function (p) {
+    if (p.userData.team === teamId) return;
+    p.userData.team = teamId;
+    p.traverse(function (m) {
+      if (!m.isMesh) return;
+      var c = m.material.color.getHex();
+      // recolor jersey/helmet parts: those that are team colors or were set before
+    });
+    // simpler: set by child index
+    var kids = p.children;
+    kids[0].material.color.setHex(t.jersey); kids[1].material.color.setHex(t.jersey);
+    kids[2].material.color.setHex(t.pants); kids[3].material.color.setHex(t.pants); kids[4].material.color.setHex(t.pants);
+    kids[7].material.color.setHex(t.helmet);
+  });
+}
+
+// football
+var ball = new THREE.Group();
+var ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshLambertMaterial({ color: 0x7a3f1d }));
+ballMesh.scale.set(1.5, 0.9, 0.9); ball.add(ballMesh);
+var lace = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff })); lace.position.y = 0.37; ball.add(lace);
+scene.add(ball);
+var ballGlow = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe7a8, transparent: true, opacity: 0.25 }));
+scene.add(ballGlow);
+
+// trail
+var TRAIL = 40;
+var trailPos = new Float32Array(TRAIL * 3);
+var trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+var trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.85 }));
+trail.frustumCulled = false; scene.add(trail);
+var trailCount = 0;
+function trailReset() { trailCount = 0; trailGeo.setDrawRange(0, 0); }
+function trailPush(v) {
+  if (trailCount < TRAIL) trailCount++;
+  for (var k = trailCount - 1; k > 0; k--) { trailPos[k * 3] = trailPos[(k - 1) * 3]; trailPos[k * 3 + 1] = trailPos[(k - 1) * 3 + 1]; trailPos[k * 3 + 2] = trailPos[(k - 1) * 3 + 2]; }
+  trailPos[0] = v.x; trailPos[1] = v.y; trailPos[2] = v.z;
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.setDrawRange(0, trailCount);
+}
+
+// ---------------------------------------------------------------- formations
+// Offsets are in offense-local coords: f = yards forward (toward opponent goal), l = yards to offense's left
+var FORM_OFF = [
+  ['C', 0, 0], ['LG', 0, 1.1], ['RG', 0, -1.1], ['LT', 0, 2.2], ['RT', 0, -2.2],
+  ['WR1', -0.5, 17], ['WR2', -0.5, -17], ['TE', 0, -4.2], ['QB', -4.5, 0], ['RB', -7, 0.8], ['SL', -1.5, 8.5]
+];
+var FORM_DEF = [
+  ['DL1', 1.2, 1.2], ['DL2', 1.2, -1.2], ['DL3', 1.2, 3.2], ['DL4', 1.2, -3.2],
+  ['LB1', 4.5, 2.5], ['LB2', 4.5, -2.5], ['LB3', 5, 0],
+  ['CB1', 6, 17], ['CB2', 6, -17], ['S1', 12, 7], ['S2', 12, -7]
+];
+
+var setup = null; // current formation state
+
+function localToWorld(losYL, dir, f, l) {
+  // offense facing dir along x; offense's left = -dir in z? facing +x: left is -z? right-hand: facing +x, left = +z? 
+  // Facing +x, up +y: left hand points to -z (screen conventions vary). Keep consistent: l positive = offense left.
+  return { x: X(losYL) + dir * f, z: -dir * l * -1 };
+}
+
+function placeFormation(p) {
+  var offTeam = p.sTeam;
+  if (!TEAM[offTeam]) offTeam = p.driveTeam;
+  var kind = p.kind;
+  var dir = TEAM[offTeam].dir;
+  var defTeam = offTeam === BYU ? IU : BYU;
+  // On kickoffs the kicking team is sTeam; receiving team is eTeam (if different)
+  var losYL = p.sYL;
+  if (kind === 'kickoff') {
+    // kicking team kicks toward receiver; sYL is kick spot
+    offTeam = p.sTeam; defTeam = offTeam === BYU ? IU : BYU; dir = TEAM[offTeam].dir;
+  }
+  recolor(offense, offTeam);
+  recolor(defense, defTeam);
+  var movers = [];
+  function L(team, f, l, baseYL, d) { return new THREE.Vector3(X(baseYL) + d * f, 0, d * l); }
+  offense.forEach(function (pl, i) {
+    var fo = FORM_OFF[i];
+    var pos;
+    if (kind === 'kickoff') pos = L(offTeam, -(i - 5) * 0.0 - 0.5, (i - 5) * 4.5, losYL, dir);
+    else if (kind === 'punt' || kind === 'fg' || kind === 'xp') {
+      if (i < 7) pos = L(offTeam, 0, (i - 3) * 1.1, losYL, dir);
+      else if (fo[0] === 'QB') pos = L(offTeam, kind === 'punt' ? -13 : -7.5, 0, losYL, dir);
+      else pos = L(offTeam, -6.5, (i - 8) * 3, losYL, dir);
+    } else if (kind === 'timeout' || kind === 'period') {
+      pos = L(offTeam, -3, (i - 5) * 1.6, losYL, dir);
+    } else pos = L(offTeam, fo[1], fo[2], losYL, dir);
+    pl.position.copy(pos); pl.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    movers.push({ obj: pl, from: pos.clone(), to: pos.clone(), idx: i, name: fo[0] });
+  });
+  defense.forEach(function (pl, i) {
+    var fd = FORM_DEF[i];
+    var pos;
+    if (kind === 'kickoff') {
+      var recvYL = p.eYL;
+      pos = new THREE.Vector3(X(losYL) + dir * (12 + (i % 4) * 9), 0, (i - 5) * 4.2);
+      if (i === 10) pos = new THREE.Vector3(X(recvYL) - dir * 2, 0, 0);
+    } else if (kind === 'punt' || kind === 'fg' || kind === 'xp') {
+      if (i < 8) pos = L(offTeam, 1.2, (i - 3.5) * 1.4, losYL, dir);
+      else pos = L(offTeam, 35, (i - 9) * 6, losYL, dir);
+    } else if (kind === 'timeout' || kind === 'period') {
+      pos = L(offTeam, 4, (i - 5) * 1.6, losYL, dir);
+    } else pos = L(offTeam, fd[1], fd[2], losYL, dir);
+    pl.position.copy(pos); pl.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+    movers.push({ obj: pl, from: pos.clone(), to: pos.clone(), idx: i, name: fd[0], def: true });
+  });
+  setup = { offTeam: offTeam, defTeam: defTeam, dir: dir, losYL: losYL, movers: movers };
+  // ball at LOS or with QB/kicker
+  var bp;
+  if (kind === 'kickoff') bp = new THREE.Vector3(X(losYL), 0.35, 0);
+  else if (kind === 'punt') bp = new THREE.Vector3(X(losYL) - dir * 13, 1.2, 0);
+  else if (kind === 'fg' || kind === 'xp') bp = new THREE.Vector3(X(losYL) - dir * 7.5, 0.35, 0);
+  else if (kind === 'timeout' || kind === 'period') bp = new THREE.Vector3(X(losYL), 0.35, 0);
+  else bp = new THREE.Vector3(X(losYL), 0.35, 0);
+  ball.position.copy(bp);
+  ballGlow.position.copy(bp);
+  trailReset();
+
+  // LOS and first down lines
+  var showLines = !(kind === 'kickoff' || kind === 'timeout' || kind === 'period' || kind === 'xp');
+  [losLine, losGlow].forEach(function (m) { m.visible = showLines; m.position.x = X(losYL); });
+  var fdYL = losYL + dir * p.dist;
+  var showFD = showLines && p.down > 0 && p.dist > 0 && fdYL > 0 && fdYL < 100 && kind !== 'punt' && kind !== 'fg';
+  if (p.dist >= p.sYTE) showFD = false; // goal to go
+  [fdLine, fdGlow].forEach(function (m) { m.visible = showFD; m.position.x = X(Math.max(0, Math.min(100, fdYL))); });
+}
+
+// ---------------------------------------------------------------- animation plan
+var anim = null; // {t, dur, segs:[...], tracks:[...], callout}
+
+function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function clamp01(t) { return Math.max(0, Math.min(1, t)); }
+
+function buildPlan(p) {
+  placeFormation(p);
+  var S = setup, dir = S.dir, kind = p.kind;
+  var off = S.movers.slice(0, 11), def = S.movers.slice(11);
+  var side = sideOf(p.text);
+  var lat = dir * side; // world z offset for offense's left/right: offense left (+1?) — l maps to z = dir*l; left=-1 => z=-dir
+  var plan = { t: 0, dur: 5.5, ballSegs: [], tracks: [], spin: 0, callout: null, trail: false };
+  var los = X(p.sYL), endX = X(p.eYL);
+  var txt = p.text.toLowerCase();
+  var incomplete = kind === 'pass' && /incomplete/.test(txt) && !/complete short|complete deep|caught/.test(txt.replace(/\(original play:[\s\S]*$/, '').replace(/pass incomplete/, ''));
+  if (kind === 'pass') incomplete = p.type.toLowerCase().indexOf('incompletion') >= 0;
+  var catchX = endX;
+  var cm = txt.match(/caught at [a-z]+\s*(\d+)/);
+  // receiver target
+  var targetZ = lat * (depthOf(p.text) === 'deep' ? 13 : 9);
+
+  function mv(m, to, t0, t1) { plan.tracks.push({ m: m, from: m.obj.position.clone(), to: to, t0: t0, t1: t1 }); m.obj.position.copy(m.from); }
+
+  if (kind === 'timeout' || kind === 'period' || kind === 'other' && /timeout/.test(txt)) {
+    plan.dur = 1.5;
+  } else if (kind === 'pass' || kind === 'sack' || kind === 'int') {
+    var qb = off[8], rb = off[9];
+    var qbDrop = new THREE.Vector3(los - dir * 7, 0, 0);
+    mv(qb, qbDrop, 0, 1.1);
+    // WRs run routes
+    [5, 6, 10, 7].forEach(function (idx) {
+      var m = off[idx]; var l = FORM_OFF[idx][2];
+      var sgn = l >= 0 ? 1 : -1;
+      var depth = (depthOf(p.text) === 'deep' ? 22 : depthOf(p.text) === 'short' ? 8 : 13);
+      var zEnd = m.from.z + (idx === 5 || idx === 6 ? -sgn * 0 : 0);
+      var isTarget = (side < 0 && (idx === 5)) || (side > 0 && (idx === 6)) || (side === 0 && idx === 10) || (side > 0 && idx === 7 && false);
+      var tx = isTarget ? catchX - dir * 0.5 : los + dir * depth;
+      var tz = isTarget ? targetZ : m.from.z + (idx === 10 ? -dir * 2 : sgn * -1.5);
+      if (isTarget && kind !== 'sack') { tz = targetZ; }
+      mv(m, new THREE.Vector3(tx, 0, tz), 0.2, isTarget ? 2.2 : 2.4);
+    });
+    mv(rb, new THREE.Vector3(los - dir * 5, 0, dir * 4), 0.3, 1.6);
+    // OL hold
+    // defenders: rush & cover
+    def.forEach(function (m, i) {
+      var to;
+      if (i < 4) to = new THREE.Vector3(los - dir * (kind === 'sack' ? 6 : 4.5), 0, m.from.z * 0.5);
+      else if (kind === 'int' && i >= 9) to = new THREE.Vector3(catchX, 0, targetZ * 0.9);
+      else to = new THREE.Vector3(m.from.x + dir * (i >= 7 ? 6 : 2), 0, m.from.z * 0.95);
+      mv(m, to, 0.2, 2.3);
+    });
+    // ball: snap to QB
+    plan.ballSegs.push({ t0: 0, t1: 0.35, a: new THREE.Vector3(los, 0.35, 0), b: qbDrop.clone().setY(1.4), arc: 0.4, carry: qb });
+    plan.ballSegs.push({ t0: 0.35, t1: 1.3, a: qbDrop.clone().setY(1.4), b: qbDrop.clone().setY(1.4), arc: 0, carry: qb });
+    if (kind === 'sack') {
+      var sackX = endX;
+      plan.ballSegs.push({ t0: 1.3, t1: 3.2, a: qbDrop.clone().setY(1.2), b: new THREE.Vector3(sackX, 1.0, 0.5), arc: 0, carry: qb, moveCarrierTo: new THREE.Vector3(sackX, 0, 0.5) });
+      plan.dur = 4.2;
+    } else {
+      var tgt = new THREE.Vector3(catchX, 1.5, targetZ);
+      if (incomplete) {
+        var inc = txt.match(/thrown to [a-z]+\s*(\d+)/);
+        plan.ballSegs.push({ t0: 1.3, t1: 2.5, a: qbDrop.clone().setY(1.8), b: new THREE.Vector3(los + dir * (depthOf(p.text) === 'deep' ? 25 : 9), 1.2, targetZ), arc: depthOf(p.text) === 'deep' ? 9 : 5, trail: true });
+        plan.ballSegs.push({ t0: 2.5, t1: 3.1, a: new THREE.Vector3(los + dir * (depthOf(p.text) === 'deep' ? 25 : 9), 1.2, targetZ), b: new THREE.Vector3(los + dir * (depthOf(p.text) === 'deep' ? 27 : 10.5), 0.35, targetZ + 1.2), arc: 0.6 });
+        plan.dur = 4.0;
+      } else {
+        plan.ballSegs.push({ t0: 1.3, t1: 2.4, a: qbDrop.clone().setY(1.8), b: tgt.clone(), arc: depthOf(p.text) === 'deep' ? 9 : 5, trail: true });
+        if (kind === 'int') {
+          var retDir = -dir;
+          var intEnd = new THREE.Vector3(endX, 1.2, targetZ * 0.4);
+          plan.ballSegs.push({ t0: 2.4, t1: 5.2, a: tgt.clone().setY(1.2), b: intEnd, arc: 0, carryDef: def[9], moveCarrierTo: intEnd.clone().setY(0), carrierFrom: tgt.clone().setY(0) });
+          plan.dur = 6.2;
+        } else {
+          var recIdx = side < 0 ? 5 : side > 0 ? 6 : 10;
+          var rec = off[recIdx];
+          plan.ballSegs.push({ t0: 2.4, t1: 4.4, a: tgt.clone().setY(1.2), b: new THREE.Vector3(endX, 1.2, targetZ * 0.6), arc: 0, carry: rec, moveCarrierTo: new THREE.Vector3(endX, 0, targetZ * 0.6), carrierFrom: tgt.clone().setY(0) });
+          // defenders converge
+          def.forEach(function (m, i) { if (i >= 4) plan.tracks.push({ m: m, from: null, to: new THREE.Vector3(endX + dir * 1.2, 0, targetZ * 0.6 + (i - 7) * 0.9), t0: 2.6, t1: 4.5, late: true }); });
+          plan.dur = 5.4;
+        }
+      }
+    }
+  } else if (kind === 'rush' || kind === 'fumble' || kind === 'kneel') {
+    var qb2 = off[8], rb2 = off[9];
+    var zRun = lat * 5;
+    var handoff = new THREE.Vector3(los - dir * 4.5, 0, dir * 0.8);
+    mv(rb2, new THREE.Vector3(los - dir * 1.5, 0, zRun * 0.6), 0, 1.0);
+    // OL push forward
+    [0, 1, 2, 3, 4, 7].forEach(function (idx) { var m = off[idx]; mv(m, new THREE.Vector3(m.from.x + dir * 1.8, 0, m.from.z + zRun * 0.25), 0.1, 1.6); });
+    var runEnd = new THREE.Vector3(endX, 0, zRun);
+    plan.tracks.push({ m: rb2, from: null, to: runEnd, t0: 1.0, t1: 3.8, late: true });
+    [5, 6, 10].forEach(function (idx) { var m = off[idx]; mv(m, new THREE.Vector3(m.from.x + dir * 6, 0, m.from.z), 0.2, 2.5); });
+    def.forEach(function (m, i) {
+      plan.tracks.push({ m: m, from: null, to: new THREE.Vector3(endX + dir * (0.8 + (i % 3) * 0.6), 0, zRun + (i - 5) * 0.8), t0: 0.8, t1: 3.9, late: true });
+    });
+    plan.ballSegs.push({ t0: 0, t1: 0.3, a: new THREE.Vector3(los, 0.35, 0), b: new THREE.Vector3(los - dir * 4.5, 1.2, 0), arc: 0.3, carry: qb2 });
+    plan.ballSegs.push({ t0: 0.3, t1: 1.0, a: new THREE.Vector3(los - dir * 4.5, 1.2, 0), b: new THREE.Vector3(los - dir * 1.5, 1.1, zRun * 0.6), arc: 0.2, carry: rb2 });
+    plan.ballSegs.push({ t0: 1.0, t1: 3.8, a: new THREE.Vector3(los - dir * 1.5, 1.1, zRun * 0.6), b: new THREE.Vector3(endX, 1.1, zRun), arc: 0, carry: rb2 });
+    if (kind === 'fumble' && p.eTeam !== p.sTeam) {
+      plan.ballSegs.push({ t0: 3.8, t1: 4.4, a: new THREE.Vector3(endX, 1.1, zRun), b: new THREE.Vector3(endX - dir * 1.5, 0.35, zRun + 1.5), arc: 1.2 });
+      plan.dur = 5.2;
+    } else plan.dur = 4.8;
+  } else if (kind === 'kickoff' || kind === 'punt') {
+    var kicker = kind === 'kickoff' ? null : off[8];
+    var landYL = p.eYL;
+    var a = kind === 'kickoff' ? new THREE.Vector3(los, 0.4, 0) : new THREE.Vector3(los - dir * 13, 1.2, 0);
+    // find where kick landed: parse "to the XXXNN"
+    var lm = txt.match(/(?:kickoff|punt)[^,]*?to the ([a-z]+)\s*(\d+)/);
+    var landX = endX;
+    if (lm) {
+      var n = num(lm[2], 0);
+      landX = X(lm[1] === 'byu' ? n : 100 - n);
+    } else if (kind === 'kickoff') landX = endX;
+    if (/touchback/.test(txt)) landX = X(dir > 0 ? 100 : 0) + dir * 0;
+    var b = new THREE.Vector3(landX, 0.6, side * 4);
+    if (kicker) mv(kicker, new THREE.Vector3(los - dir * 11.5, 0, 0), 0, 0.9);
+    plan.ballSegs.push({ t0: 0.9, t1: kind === 'kickoff' ? 3.6 : 3.8, a: a, b: b, arc: kind === 'kickoff' ? 24 : 22, trail: true });
+    // coverage runs downfield
+    off.forEach(function (m, i) { mv(m, new THREE.Vector3(m.from.x + dir * 35, 0, m.from.z * 0.8), 1.0, 4.0); });
+    var ret = def[10];
+    plan.tracks.push({ m: ret, from: null, to: new THREE.Vector3(landX, 0, side * 4), t0: 1.5, t1: 3.6, late: true });
+    var returned = !/fair catch|touchback|out of bounds/.test(txt) && Math.abs(endX - landX) > 0.5;
+    if (kind === 'kickoff' && /touchback/.test(txt)) returned = false;
+    if (returned && !/touchback/.test(txt)) {
+      plan.ballSegs.push({ t0: 3.8, t1: 5.8, a: b.clone().setY(1.1), b: new THREE.Vector3(endX, 1.1, side * 2), arc: 0, carryDef: ret, moveCarrierTo: new THREE.Vector3(endX, 0, side * 2), carrierFrom: b.clone().setY(0) });
+      plan.dur = 6.6;
+    } else {
+      plan.ballSegs.push({ t0: 3.8, t1: 4.3, a: b.clone(), b: new THREE.Vector3(landX, 1.1, side * 4), arc: 0, carryDef: ret });
+      plan.dur = 5.0;
+    }
+  } else if (kind === 'fg' || kind === 'xp') {
+    var holder = off[8];
+    var goalX = X(dir > 0 ? 110 : -10);
+    var good = /good/.test(p.type.toLowerCase()) || /good/.test(txt) && !/no good/.test(txt);
+    if (/no good|missed|blocked/.test(txt)) good = false;
+    mv(holder, new THREE.Vector3(los - dir * 6.5, 0, 0), 0, 0.8);
+    plan.ballSegs.push({ t0: 0, t1: 0.4, a: new THREE.Vector3(los, 0.35, 0), b: new THREE.Vector3(los - dir * 7.5, 0.5, 0), arc: 0.3 });
+    plan.ballSegs.push({ t0: 0.8, t1: 2.6, a: new THREE.Vector3(los - dir * 7.5, 0.5, 0), b: new THREE.Vector3(goalX + dir * 2, good ? 15 : 9, good ? 0 : 11), arc: 14, trail: true });
+    plan.dur = 4.2;
+  } else {
+    // penalty / other: simple shift
+    plan.dur = 2.0;
+    plan.ballSegs.push({ t0: 0.3, t1: 1.5, a: new THREE.Vector3(los, 0.35, 0), b: new THREE.Vector3(endX, 0.35, 0), arc: 0 });
+  }
+
+  // callouts
+  var call = null;
+  if (p.scoring) {
+    if (/safety/.test(txt)) call = ['SAFETY', ''];
+    else if (kind === 'fg') call = ['FIELD GOAL', TEAM[p.sTeam] ? TEAM[p.sTeam].name : ''];
+    else if (kind === 'xp' || /extra point|kick\)/.test(txt) && p.scoreValue === 1) call = ['EXTRA POINT', ''];
+    else call = ['TOUCHDOWN', TEAM[p.eTeam] && kind === 'int' ? TEAM[p.eTeam].name : (TEAM[p.sTeam] ? TEAM[p.sTeam].name : '')];
+    if (kind === 'int') call = ['PICK SIX!', 'TOUCHDOWN · ' + (TEAM[p.eTeam] ? TEAM[p.eTeam].name : '')];
+  } else if (kind === 'int') call = ['INTERCEPTION', TEAM[p.eTeam] ? TEAM[p.eTeam].name + ' ball' : ''];
+  else if (kind === 'fumble' && p.turnover) call = ['FUMBLE', 'Turnover'];
+  else if (/1st down/.test(txt) && !/no play/.test(txt)) call = ['FIRST DOWN', TEAM[p.sTeam] ? TEAM[p.sTeam].name : ''];
+  else if (kind === 'fg') call = ['NO GOOD', ''];
+  plan.callout = call;
+  plan.callAt = plan.dur - 1.2;
+  anim = plan;
+  trailReset();
+}
+
+function applyPlan(t) {
+  var A = anim; if (!A) return;
+  // player tracks
+  A.tracks.forEach(function (tr) {
+    if (tr.late && !tr.from) tr.from = tr.m.obj.position.clone();
+    var f = tr.from || tr.m.from;
+    var k = ease(clamp01((t - tr.t0) / Math.max(0.01, tr.t1 - tr.t0)));
+    tr.m.obj.position.lerpVectors(f, tr.to, k);
+    if (k > 0 && k < 1) tr.m.obj.position.y = Math.abs(Math.sin(t * 14 + tr.m.idx)) * 0.12;
+    else tr.m.obj.position.y = 0;
+  });
+  // ball
+  var segs = A.ballSegs;
+  var pos = ball.position.clone();
+  var active = null;
+  for (var i = 0; i < segs.length; i++) {
+    var s = segs[i];
+    if (t >= s.t0) {
+      var k = clamp01((t - s.t0) / Math.max(0.01, s.t1 - s.t0));
+      pos.lerpVectors(s.a, s.b, k);
+      pos.y += Math.sin(Math.PI * k) * s.arc;
+      active = s;
+      if (s.carry || s.carryDef) {
+        var carrier = s.carry || s.carryDef;
+        if (s.moveCarrierTo) {
+          var co = carrier.obj;
+          var cf = s.carrierFrom || s._cf || (s._cf = co.position.clone());
+          co.position.lerpVectors(cf, s.moveCarrierTo, k);
+        }
+        if (k >= 1 || t < s.t1) {
+          // keep ball with carrier if carrier moves after segment
+        }
+        pos.x = carrier.obj.position.x + setup.dir * 0.35 * (s.carryDef ? -1 : 1);
+        pos.z = carrier.obj.position.z + 0.35;
+        if (s.arc === 0) pos.y = 1.15;
+      }
+    }
+  }
+  if (segs.length && t < segs[0].t0) pos.copy(segs[0].a);
+  ball.position.copy(pos);
+  ball.rotation.x += 0.25;
+  ballGlow.position.copy(pos);
+  if (active && active.trail) trailPush(pos); else if (active && !active.trail && t > active.t1 + 0.6) { /* keep trail fading visually */ }
+}
+
+// ---------------------------------------------------------------- camera
+var camMode = 'broadcast';
+var orbit = { theta: 0, phi: 0, zoom: 1 };
+var camTarget = new THREE.Vector3(0, 0, 0);
+var camPos = new THREE.Vector3(0, 40, 60);
+var camNames = { broadcast: 'Cam: Broadcast', qb: 'Cam: Behind QB', overhead: 'Cam: Overhead' };
+var camOrder = ['broadcast', 'qb', 'overhead'];
+
+function desiredCamera() {
+  var bx = ball.position.x, bz = ball.position.z;
+  var portrait = camera.aspect < 1;
+  var dir = setup ? setup.dir : 1;
+  var pos = new THREE.Vector3(), tgt = new THREE.Vector3();
+  if (camMode === 'broadcast') {
+    tgt.set(bx + dir * 3, 0, bz * 0.3);
+    pos.set(bx - dir * 4, portrait ? 34 : 27, (portrait ? 62 : 50));
+  } else if (camMode === 'qb') {
+    var los = setup ? X(setup.losYL) : bx;
+    tgt.set(los + dir * 18, 1, 0);
+    pos.set(los - dir * (portrait ? 26 : 22), portrait ? 16 : 12, 0);
+  } else {
+    tgt.set(bx, 0, 0);
+    pos.set(bx, portrait ? 95 : 70, 0.01);
+  }
+  // orbit offsets
+  var off = pos.clone().sub(tgt);
+  var sph = new THREE.Spherical().setFromVector3(off);
+  sph.theta += orbit.theta;
+  sph.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.05, sph.phi + orbit.phi));
+  sph.radius *= orbit.zoom;
+  off.setFromSpherical(sph);
+  pos.copy(tgt).add(off);
+  return { pos: pos, tgt: tgt };
+}
+
+// touch controls
+(function () {
+  var pts = {}; var lastPinch = 0; var dragging = false; var lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', function (e) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); lx = e.clientX; ly = e.clientY; dragging = true; });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!pts[e.pointerId]) return;
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pts);
+    if (ids.length === 1 && dragging) {
+      var dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      orbit.theta -= dx * 0.006; orbit.phi -= dy * 0.005;
+    } else if (ids.length === 2) {
+      var a = pts[ids[0]], b = pts[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinch) orbit.zoom = Math.max(0.35, Math.min(2.2, orbit.zoom * (lastPinch / d)));
+      lastPinch = d;
+    }
+  });
+  function up(e) { delete pts[e.pointerId]; if (Object.keys(pts).length < 2) lastPinch = 0; if (!Object.keys(pts).length) dragging = false; }
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); orbit.zoom = Math.max(0.35, Math.min(2.2, orbit.zoom * (e.deltaY > 0 ? 1.08 : 0.92))); }, { passive: false });
+  canvas.addEventListener('dblclick', function () { orbit.theta = 0; orbit.phi = 0; orbit.zoom = 1; });
+})();
+
+// ---------------------------------------------------------------- UI
+function qname(n) { return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n === 4 ? '4th' : n > 4 ? 'OT' + (n - 4 > 1 ? (n - 4) : '') : ''; }
+function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+
+function renderScoreboard() {
+  $('sIU').textContent = game.away; $('sBYU').textContent = game.home;
+  var p = plays[cur];
+  if (liveMode || !p) {
+    $('clk').textContent = game.clock || '';
+    $('qtr').textContent = game.state === 'post' ? 'Final' : (game.detail || '');
+  } else {
+    $('clk').textContent = p.clock;
+    $('qtr').textContent = qname(p.period) + ' Qtr · replay';
+  }
+  var lt = $('liveTag');
+  if (game.state === 'post') { lt.className = 'live final'; $('liveTxt').textContent = 'FINAL'; }
+  else if (game.state === 'pre') { lt.className = 'live final'; $('liveTxt').textContent = 'PREGAME'; }
+  else { lt.className = 'live'; $('liveTxt').textContent = 'LIVE'; }
+  if (p) {
+    var possTeam = TEAM[p.sTeam];
+    $('tIU').classList.toggle('poss', p.sTeam === IU);
+    $('tBYU').classList.toggle('poss', p.sTeam === BYU);
+    var sit = [];
+    if (p.dd && p.kind !== 'kickoff') sit.push('<b>' + esc(p.dd) + '</b>');
+    else if (p.poss) sit.push('<b>Ball at ' + esc(p.poss) + '</b>');
+    if (possTeam && p.kind !== 'kickoff') sit.push(possTeam.name + ' ball');
+    $('sit').innerHTML = sit.join(' · ') || '&nbsp;';
+  }
+}
+
+function renderPlayCard() {
+  var p = plays[cur];
+  if (!p) { $('playText').textContent = plays.length ? '' : 'No plays yet.'; return; }
+  var meta = 'Q' + p.period + ' · ' + esc(p.clock) + ' · Play ' + (cur + 1) + '/' + plays.length;
+  var y = p.yards;
+  var ys = (p.kind === 'timeout' || p.kind === 'period') ? '' : '<span class="yds">' + (y > 0 ? '+' : '') + y + ' yds</span>';
+  $('playMeta').innerHTML = '<span>' + meta + '</span>' + ys + '<span>IU ' + p.away + ' – BYU ' + p.home + '</span>' + (liveMode && cur === plays.length - 1 ? '<span style="color:#ff6b6b;font-weight:800">LATEST</span>' : '');
+  $('playText').textContent = p.text;
+  $('playCard').style.borderLeftColor = p.sTeam === IU ? '#e03a3a' : '#4aa3ff';
+}
+
+function renderStatus() {
+  var s = '';
+  if (lastUpdated) s = 'Updated ' + lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' MT';
+  if (lastFetchErr) s += (s ? ' · ' : '') + '⚠ ' + lastFetchErr;
+  else s += (s ? ' · ' : '') + 'auto-refresh 12s';
+  s += liveMode ? ' · Live mode' : ' · Browsing (tap Live to follow)';
+  $('status').textContent = s;
+}
+
+function renderList() {
+  var html = '';
+  drives.forEach(function (d) {
+    if (!d.playIdxs.length) return;
+    var cls = d.team === BYU ? 'byu' : 'iu';
+    var nm = TEAM[d.team] ? TEAM[d.team].name : '';
+    html += '<div class="drv ' + cls + '"><span>' + esc(nm) + ' drive · ' + esc(d.desc) + '</span><span>' + esc(d.result || '') + '</span></div>';
+    d.playIdxs.forEach(function (i) {
+      var p = plays[i];
+      html += '<div class="pl' + (i === cur ? ' cur' : '') + (p.scoring ? ' score' : '') + '" data-i="' + i + '"><div class="m">Q' + p.period + ' ' + esc(p.clock) + ' · ' + esc(p.type) + (p.dd ? ' · ' + esc(p.dd) : '') + '</div>' + esc(p.text) + '</div>';
+    });
+  });
+  $('list').innerHTML = html || '<div class="pl">No plays yet.</div>';
+}
+$('list').addEventListener('click', function (e) {
+  var el = e.target.closest('.pl'); if (!el || el.dataset.i === undefined) return;
+  goTo(num(el.dataset.i, 0), true);
+  $('drawer').classList.remove('open');
+});
+
+var calloutTimer = null;
+function showCallout(c, teamId) {
+  var el = $('callout');
+  if (!c) { el.classList.remove('show'); return; }
+  el.innerHTML = esc(c[0]) + (c[1] ? '<small>' + esc(c[1]) + '</small>' : '');
+  var col = c[0].indexOf('INTERCEPTION') >= 0 || c[0].indexOf('FUMBLE') >= 0 ? '#ff9f43' : c[0] === 'FIRST DOWN' ? '#ffe033' : '#ffffff';
+  el.style.color = col;
+  el.style.borderBottom = '4px solid ' + (teamId === IU ? '#e03a3a' : '#2f7dff');
+  el.classList.add('show');
+  clearTimeout(calloutTimer);
+  calloutTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
+}
+
+function goTo(i, animate) {
+  if (!plays.length) return;
+  i = Math.max(0, Math.min(plays.length - 1, i));
+  cur = i;
+  liveMode = (i === plays.length - 1) && liveMode;
+  $('bLive').classList.toggle('on', liveMode);
+  var p = plays[i];
+  buildPlan(p);
+  if (!animate) { anim.t = anim.dur; }
+  showCallout(null);
+  renderScoreboard(); renderPlayCard(); renderStatus();
+  if ($('drawer').classList.contains('open')) renderList();
+}
+
+$('bPrev').onclick = function () { liveMode = false; goTo(cur - 1, true); };
+$('bNext').onclick = function () { if (cur >= plays.length - 1) { liveMode = true; } goTo(cur + 1, true); };
+$('bReplay').onclick = function () { goTo(cur, true); };
+$('bLive').onclick = function () { liveMode = true; goTo(plays.length - 1, true); };
+$('bCam').onclick = function () {
+  camMode = camOrder[(camOrder.indexOf(camMode) + 1) % camOrder.length];
+  $('bCam').textContent = camNames[camMode];
+  orbit.theta = 0; orbit.phi = 0; orbit.zoom = 1;
+};
+$('bList').onclick = function () { renderList(); $('drawer').classList.add('open'); var c = $('list').querySelector('.cur'); if (c) c.scrollIntoView({ block: 'center' }); };
+$('bClose').onclick = function () { $('drawer').classList.remove('open'); };
+$('bRefresh').onclick = function () { fetchData(true); };
+
+// ---------------------------------------------------------------- fetching
+var fetching = false;
+function fetchData(manual) {
+  if (fetching) return;
+  fetching = true;
+  fetch(API + '&_=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    fetching = false; lastFetchErr = '';
+    lastUpdated = new Date();
+    var parsed = parseData(d);
+    var oldIds = {}; plays.forEach(function (p) { oldIds[p.id] = 1; });
+    var curId = plays[cur] ? plays[cur].id : null;
+    var first = plays.length === 0;
+    var newCount = parsed.plays.filter(function (p) { return !oldIds[p.id]; }).length;
+    plays = parsed.plays; drives = parsed.drives;
+    if (first) {
+      liveMode = true; goTo(plays.length - 1, true);
+    } else if (liveMode && newCount > 0) {
+      goTo(plays.length - 1, true);
+    } else {
+      // keep current play if still present (ids stable); text may be revised
+      var idx = -1;
+      for (var k = 0; k < plays.length; k++) if (plays[k].id === curId) { idx = k; break; }
+      if (idx >= 0) { cur = idx; renderPlayCard(); } else { cur = Math.min(cur, plays.length - 1); }
+      renderScoreboard();
+      if ($('drawer').classList.contains('open')) renderList();
+    }
+    renderStatus();
+  }).catch(function (e) {
+    fetching = false; lastFetchErr = 'update failed, retrying';
+    renderStatus();
+  });
+}
+fetchData();
+setInterval(function () { if (!document.hidden) fetchData(); }, 12000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) fetchData(); });
+
+// ---------------------------------------------------------------- loop
+var lastT = performance.now();
+var calloutShown = false;
+function loop(now) {
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (anim) {
+    var prev = anim.t;
+    anim.t = Math.min(anim.dur, anim.t + dt);
+    applyPlan(anim.t);
+    if (anim.callout && prev < anim.callAt && anim.t >= anim.callAt) showCallout(anim.callout, plays[cur] ? plays[cur].sTeam : null);
+  }
+  var d = desiredCamera();
+  var k = 1 - Math.pow(0.02, dt);
+  camPos.lerp(d.pos, k); camTarget.lerp(d.tgt, k);
+  camera.position.copy(camPos); camera.lookAt(camTarget);
+  // pulsing lines
+  var pulse = 0.7 + 0.3 * Math.sin(now / 300);
+  losLine.material.opacity = pulse; fdLine.material.opacity = pulse;
+  renderer.render(scene, camera);
+}
+camPos.copy(desiredCamera().pos);
+requestAnimationFrame(loop);
+
+// debug hook
+window.__pbp = { get plays() { return plays; }, get cur() { return cur; }, goTo: goTo, parseData: parseData, get game() { return game; } };
+})();
+</script>
+</body>
+</html>
